@@ -47,6 +47,8 @@ export interface UnifiedTask {
   approval_dias?: number | null;
   /** Para fonte=post: ciclo da tarefa ("criacao" ou "postagem"). */
   post_ciclo?: "criacao" | "postagem";
+  /** IDs exatos dos cards deste grupo, para ações em massa sem atingir outros grupos. */
+  post_card_ids?: string[];
   /** Para fonte=post: data de agendamento real (quando o post foi programado). */
   data_agendamento?: string | null;
   /** Para fonte=post: data real ou prevista de publicação. */
@@ -372,8 +374,17 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
       contrato_id: string;
       responsavel_id: string;
       ciclo: "criacao" | "postagem";
+      espera: TaskStatus | null;
     };
     const grupos = new Map<string, Grupo>();
+
+    const esperaDoCard = (status: string): TaskStatus | null => {
+      if (status === "Revisar" || status === "Aguardando aprovação do cliente") return "aprovacao";
+      if (status === "Aguardando etapa interna") return "aguardando_etapa_interna";
+      if (status === "Aguardando etapa anterior") return "aguardando_etapa_anterior";
+      if (status === "Aguardando ação do cliente") return "aguardando_acao_cliente";
+      return null;
+    };
 
     cards.forEach((c) => {
       const ciclo = cicloDoCard(c);
@@ -385,9 +396,11 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
         : respsCard.filter((r) => respScope.has(r));
       if (respsVisiveis.length === 0) return;
       const contrato_id = resolverContratoId(c.cliente_id, (c as any).data_agendada ?? c.created_at);
+      const espera = esperaDoCard(c.status_card);
       respsVisiveis.forEach((rid) => {
-        const key = `${c.cliente_id}::${rid}::${contrato_id}::${ciclo}`;
-        const g = grupos.get(key) ?? { cards: [], contrato_id, responsavel_id: rid, ciclo };
+        // Posts monitorados nunca ficam escondidos em um grupo ainda em criação.
+        const key = `${c.cliente_id}::${rid}::${contrato_id}::${ciclo}::${espera ?? "ativo"}`;
+        const g = grupos.get(key) ?? { cards: [], contrato_id, responsavel_id: rid, ciclo, espera };
         g.cards.push(c);
         grupos.set(key, g);
       });
@@ -405,8 +418,8 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
       const pendentes = cardsGrupo.filter((c) => !concluidosCiclo.includes(c));
       const todosConcluidos = pendentes.length === 0;
 
-      const emRevisar = pendentes.filter((c) => c.status_card === "Revisar");
-      const ativos = pendentes.filter((c) => c.status_card !== "Revisar");
+      const emRevisar = pendentes.filter((c) => esperaDoCard(c.status_card) !== null);
+      const ativos = pendentes.filter((c) => esperaDoCard(c.status_card) === null);
 
       // Para CRIAÇÃO: prazo = data_limite_tarefa
       // Para POSTAGEM: prazo = data_postagem (preferencial) ou data_agendada
@@ -462,7 +475,7 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
 
       let status: TaskStatus;
       if (todosConcluidos) status = "concluido";
-      else if (ciclo === "criacao" && ativos.length === 0 && emRevisar.length > 0) status = "aprovacao";
+      else if (grupo.espera) status = grupo.espera;
       else if (
         ciclo === "criacao"
         && ativos.some((c) =>
@@ -505,7 +518,10 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
         titulo = todosConcluidos
           ? `${cardsGrupo.length} posts concluídos`
           : `Criar ${pendentes.length} post${pendentes.length === 1 ? "" : "s"}`;
-        if (status === "aprovacao") status_raw = "Revisar";
+        if (grupo.espera) {
+          titulo = `${pendentes.length} post${pendentes.length === 1 ? "" : "s"} — ${STATUS_LABEL[grupo.espera]}`;
+          status_raw = grupo.espera === "aprovacao" ? "Revisar" : STATUS_LABEL[grupo.espera];
+        }
         else if (algumAtivoEmAndamento) status_raw = "Criar";
       }
 
@@ -513,10 +529,10 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
         .map((c) => c.approval_waiting_since)
         .filter((p): p is string => !!p)
         .sort();
-      const approval_waiting_since = status === "aprovacao" ? (approvalDates[0] ?? null) : null;
+      const approval_waiting_since = grupo.espera ? (approvalDates[0] ?? null) : null;
 
       out.push({
-        id: `posts:${cliente_id}:${grupo.responsavel_id}:${grupo.contrato_id}:${ciclo}`,
+        id: `posts:${cliente_id}:${grupo.responsavel_id}:${grupo.contrato_id}:${ciclo}${grupo.espera ? `:${grupo.espera}` : ""}`,
         fonte: "post",
         origem_id: cardsGrupo[0].id,
         cliente_id,
@@ -535,6 +551,7 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
         approval_waiting_since,
         approval_dias: diasDesde(approval_waiting_since),
         post_ciclo: ciclo,
+        post_card_ids: cardsGrupo.map((c) => c.id),
         data_agendamento: data_agendamento_grp,
         data_postagem: data_postagem_grp,
       });
