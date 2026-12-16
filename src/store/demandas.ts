@@ -273,20 +273,32 @@ export const useDemandasStore = create<State>((set, get) => ({
         ),
       ]);
 
-      if (d.error) console.error("Erro ao carregar demandas:", d.error);
-      if (c.error) console.error("Erro ao carregar comentários:", c.error);
-      if (a.error) console.error("Erro ao carregar anexos:", a.error);
-      if (h.error) console.error("Erro ao carregar histórico:", h.error);
-      if (deps.error) console.error("Erro ao carregar dependências:", deps.error);
+      // Uma página que falha devolve apenas o prefixo já carregado; substituir o
+      // estado por ele faria tarefas antes visíveis sumirem e os contadores
+      // ficarem abaixo do total real.
+      const falhas = [
+        d.error && "demandas",
+        c.error && "comentários",
+        a.error && "anexos",
+        h.error && "histórico",
+        deps.error && "dependências",
+      ].filter(Boolean) as string[];
 
-      set({
-        demandas: (d.data ?? []).map(normalizeDemanda),
-        comentarios: (c.data ?? []) as ComentarioDemanda[],
-        anexos: (a.data ?? []) as AnexoDemanda[],
-        historico: (h.data ?? []) as HistoricoDemanda[],
-        dependencies: ((deps as any)?.data ?? []) as TaskDependency[],
+      if (falhas.length > 0) {
+        console.error("Erro ao carregar tarefas:", falhas.join(", "));
+        toast.error("Não foi possível carregar todas as tarefas.", {
+          description: `Falha em: ${falhas.join(", ")}. Os dados anteriores foram mantidos.`,
+        });
+      }
+
+      set((state) => ({
+        demandas: d.error ? state.demandas : (d.data ?? []).map(normalizeDemanda),
+        comentarios: c.error ? state.comentarios : (c.data ?? []) as ComentarioDemanda[],
+        anexos: a.error ? state.anexos : (a.data ?? []) as AnexoDemanda[],
+        historico: h.error ? state.historico : (h.data ?? []) as HistoricoDemanda[],
+        dependencies: deps.error ? state.dependencies : ((deps as any)?.data ?? []) as TaskDependency[],
         loaded: true,
-      });
+      }));
 
       // Best-effort para marcar atrasos
       supabase.rpc("marcar_demandas_atrasadas").then(({ error }) => {

@@ -2,14 +2,17 @@ import { useCRM } from "@/store/crm";
 import { Link } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import { StatusClienteBadge } from "@/components/StatusClienteBadge";
+import { filterClientRecords, visibleClientIds } from "@/lib/clientTaskVisibility";
 
 export default function Contratos() {
   const { contratos, clientes } = useCRM();
+  // Contratos de clientes arquivados ou já excluídos ficam fora da lista e do contador.
+  const contratosVisiveis = filterClientRecords(contratos, visibleClientIds(clientes));
   return (
     <div className="p-6 space-y-4 animate-fade-in">
       <div>
         <h1 className="text-2xl font-bold">Contratos</h1>
-        <p className="text-sm text-muted-foreground">{contratos.length} contratos ativos</p>
+        <p className="text-sm text-muted-foreground">{contratosVisiveis.length} contratos ativos</p>
       </div>
       <div className="border rounded-lg bg-card overflow-hidden">
         <table className="w-full text-sm">
@@ -23,7 +26,7 @@ export default function Contratos() {
             </tr>
           </thead>
           <tbody>
-            {contratos.map((ct) => {
+            {contratosVisiveis.map((ct) => {
               const cli = clientes.find((c) => c.id === ct.cliente_id);
               const pct = (ct.posts_concluidos / ct.total_posts) * 100;
               return (

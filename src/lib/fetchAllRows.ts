@@ -75,5 +75,12 @@ export async function fetchAllRows<T = unknown>(
   }
 
   console.warn(`[fetchAllRows] maxPages (${maxPages}) atingido — resultado pode estar incompleto.`);
-  return { data: all, error: null };
+  // Atingir a trava não é sucesso: sem um erro aqui, o chamador trataria um
+  // conjunto truncado como se fosse a tabela inteira.
+  return {
+    data: all,
+    error: new Error(
+      `Limite de paginação atingido (${maxPages} páginas de ${pageSize}); o resultado pode estar incompleto.`,
+    ),
+  };
 }

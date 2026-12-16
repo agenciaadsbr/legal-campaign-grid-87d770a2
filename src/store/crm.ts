@@ -596,9 +596,30 @@ export const useCRM = create<State>()((set, get) => ({
           fetchAll("alertas", { column: "created_at", ascending: false }),
         ]);
 
-        const comentarios = (comentariosRes.data ?? []).map(mapComentario);
-        const cards = (cardsRes.data ?? []).map(mapCard);
-        
+        // Uma página que falha devolve apenas o prefixo já carregado. Substituir o
+        // estado por esse prefixo faria cards e posts antes visíveis sumirem da
+        // tela, com os contadores abaixo do total real. Nesses casos mantemos o
+        // último conjunto completo daquela tabela e avisamos o usuário.
+        const falhasHeavy = [
+          cardsRes.error && "cards",
+          postsRes.error && "posts",
+          comentariosRes.error && "comentários",
+          alertasRes.error && "alertas",
+        ].filter(Boolean) as string[];
+
+        if (falhasHeavy.length > 0) {
+          console.error("Erro ao carregar dados do painel:", falhasHeavy.join(", "));
+          toast.error("Não foi possível carregar todas as tarefas do painel.", {
+            description: `Falha em: ${falhasHeavy.join(", ")}. Os dados anteriores foram mantidos.`,
+          });
+        }
+
+        const prev = get();
+        const comentarios = comentariosRes.error
+          ? prev.comentarios
+          : (comentariosRes.data ?? []).map(mapComentario);
+        const cards = cardsRes.error ? prev.cards : (cardsRes.data ?? []).map(mapCard);
+
         // Re-mapeia clientes agora que temos os comentários
         const clientesAtualizados = (clientesRes.data ?? []).map((r) =>
           mapCliente(r, contratosRes.data ?? [], comentarios, responsaveis, authoresPorAuthId),
@@ -606,9 +627,9 @@ export const useCRM = create<State>()((set, get) => ({
 
         set({
           cards,
-          posts: (postsRes.data ?? []).map(mapPost),
+          posts: postsRes.error ? prev.posts : (postsRes.data ?? []).map(mapPost),
           comentarios,
-          alertas: (alertasRes.data ?? []).map(mapAlerta),
+          alertas: alertasRes.error ? prev.alertas : (alertasRes.data ?? []).map(mapAlerta),
           clientes: clientesAtualizados,
           heavyDataLoading: false,
           heavyDataLoaded: true,

@@ -43,4 +43,12 @@ describe("fetchAllRows", () => {
     expect(data).toHaveLength(1000);
     expect(error).toEqual({ message: "boom" });
   });
+
+  it("reporta erro ao atingir o limite de páginas, em vez de fingir que está completo", async () => {
+    const t = fakeTable(5000);
+    const { data, error } = await fetchAllRows(t.build, { maxPages: 2 });
+    expect(data).toHaveLength(2000);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toMatch(/Limite de paginação/);
+  });
 });

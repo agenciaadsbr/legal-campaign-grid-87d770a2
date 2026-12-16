@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAllRows";
+import { toast } from "sonner";
 import type { Cliente } from "@/store/crm";
 import type { Demanda } from "@/store/demandas";
 import type { CardPai, CardPaiEtapa } from "@/store/cardPai";
@@ -71,7 +72,7 @@ export function useOnboardingAgregado(clientes: Cliente[], regras: AtivacaoRegra
     setLoading(true);
     try {
       // Paginado: o conjunto de demandas dos clientes ultrapassa 1.000 linhas.
-      const [{ data: dms }, { data: cps }] = await Promise.all([
+      const [{ data: dms, error: dmsError }, { data: cps, error: cpsError }] = await Promise.all([
         fetchAllRows<any>((from, to) =>
           supabase.from("demandas").select("*").in("cliente_id", ids)
             .order("created_at", { ascending: false }).order("id", { ascending: true })
@@ -83,6 +84,16 @@ export function useOnboardingAgregado(clientes: Cliente[], regras: AtivacaoRegra
             .range(from, to),
         ),
       ]);
+      // Páginas que falham devolvem só o prefixo carregado: manter o último
+      // conjunto completo evita que o onboarding pareça mais vazio do que é.
+      if (dmsError || cpsError) {
+        console.error("Erro ao carregar onboarding:", dmsError ?? cpsError);
+        toast.error("Não foi possível atualizar o onboarding.", {
+          description: "Os dados anteriores foram mantidos.",
+        });
+        return;
+      }
+
       const cardIds = (cps ?? []).map((c: any) => c.id);
       let eps: any[] = [];
       if (cardIds.length > 0) {
