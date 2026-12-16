@@ -8,5 +8,5 @@
 - [x] Cargas paginadas não podem tratar dados incompletos como totais: falha de página preserva o último conjunto completo.
 - [x] Contratos de clientes arquivados ou inexistentes fora da lista e do contador.
 - [ ] Histórico de tarefas (~9.700 linhas) carregado em todas as telas; mover para carregar só ao abrir a tarefa. Aguardando decisão do usuário.
-- [ ] 57 avisos graves de permissão (RLS): quase toda tabela legível por qualquer conta criada. Aguardando decisão do usuário.
+- [ ] 57 avisos graves de permissão (RLS): quase toda tabela legível por qualquer conta criada. Adiado por decisão do usuário; não alterar permissões sem nova autorização.
 - [ ] Publicar para levar as correções ao site ativo.
