@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useMemo, useState } from "react";
 import { useCRM, type Card as CardType, type Post } from "@/store/crm";
 import { useDemandas, getResponsaveisIds, type Demanda } from "@/store/demandas";
@@ -97,9 +98,14 @@ function demandaRelevantDate(d: Demanda): Date | null {
 }
 
 export default function Relatorios() {
-  const { posts, cards, clientes: clientesAll, responsaveis } = useCRM();
+  const { posts: postsAll, cards: cardsAll, clientes: clientesAll, responsaveis } = useCRM();
   const clientes = useMemo(() => clientesAll.filter((c) => !c.oculto), [clientesAll]);
-  const demandas = useDemandas((s) => s.demandas);
+  const demandasAll = useDemandas((s) => s.demandas);
+  const clientIds = useMemo(() => visibleClientIds(clientes), [clientes]);
+  const cards = useMemo(() => filterClientRecords(cardsAll, clientIds), [cardsAll, clientIds]);
+  const cardIds = useMemo(() => new Set(cards.map(c => c.id)), [cards]);
+  const posts = useMemo(() => postsAll.filter(p => cardIds.has(p.card_id)), [postsAll, cardIds]);
+  const demandas = useMemo(() => filterClientRecords(demandasAll, clientIds), [demandasAll, clientIds]);
 
   const [range, setRange] = useState<RangeKey>("30d");
   const [respFilter, setRespFilter] = useState<string>("all");

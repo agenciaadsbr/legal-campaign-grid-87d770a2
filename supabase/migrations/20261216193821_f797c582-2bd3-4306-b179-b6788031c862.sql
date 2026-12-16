@@ -1,0 +1,2 @@
+DROP INDEX public.idx_demandas_cliente_id;
+DROP INDEX public.idx_meeting_tasks_client_id;

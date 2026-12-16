@@ -29,7 +29,7 @@ describe("clientes e tarefas nas centrais", () => {
       ...(scope === "todos" ? { scopeResponsaveisIds: "all" as const, scopeAuthUserIds: "all" as const } : {}),
       demandas: [{ id: "d", cliente_id: "ativo", titulo: "Demanda", categoria: "Personalizado", status: "Criar", prioridade: "Media", responsaveis_ids: ["resp"], data_inicio: "2026-12-16", created_at: "2026-12-16T12:00:00Z" } as Demanda],
       cards: [{ id: "c", cliente_id: "ativo", titulo_card: "Post", status_card: "Criar", responsaveis: ["resp"], mes_referencia: 12, numero_semana: 1 } as Card],
-      planejamento: [{ id: "p", cliente_id: "ativo", titulo: "Planejamento", responsavel_id: "resp", status: "pendente", situacao: "aplicavel", prioridade: "normal" } as PlanItem],
+      planejamento: [{ id: "p", cliente_id: "ativo", titulo: "Planejamento", responsavel_id: "resp", status: "pendente", situacao: "precisa_criar", prioridade: "media" } as PlanItem],
       documentacao: [{ id: "a", cliente_id: "ativo", titulo: "Documento", enviado_por: "user", enviado: false } as DocumentacaoItem],
     };
     const original = JSON.stringify(args);

@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDemandas, getResponsaveisIds } from "@/store/demandas";
@@ -187,8 +188,10 @@ export function ClientesDemandasTable({
   filtroBusca = "",
   filtroStatusGlobal = "todos",
 }: Props) {
-  const demandas = useDemandas((s) => s.demandas);
-  const { clientes, nichos, responsaveis } = useCRM();
+  const demandasAll = useDemandas((s) => s.demandas);
+  const { clientes: clientesAll, nichos, responsaveis } = useCRM();
+  const clientes = useMemo(() => clientesAll.filter(c => !c.oculto), [clientesAll]);
+  const demandas = useMemo(() => filterClientRecords(demandasAll, visibleClientIds(clientes)), [demandasAll, clientes]);
   const navigate = useNavigate();
   const [historicoClienteId, setHistoricoClienteId] = useState<string | null>(null);
 

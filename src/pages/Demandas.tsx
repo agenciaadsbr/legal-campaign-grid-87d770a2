@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -38,8 +39,9 @@ type FiltroRapido = "todas" | "hoje" | "atrasadas" | "semana";
 export default function Demandas() {
   useDemandasBootstrap();
   useCRMBootstrap();
-  const demandas = useDemandas((s) => s.demandas);
+  const demandasAll = useDemandas((s) => s.demandas);
   const { clientes, responsaveis } = useCRM();
+  const demandas = useMemo(() => filterClientRecords(demandasAll, visibleClientIds(clientes)), [demandasAll, clientes]);
   const clientesOrdenados = useMemo(
     () => [...clientes].sort((a, b) => a.nome_cliente.localeCompare(b.nome_cliente, "pt-BR")),
     [clientes]

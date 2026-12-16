@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useCRM, TipoAlerta, Alerta } from "@/store/crm";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -132,7 +133,9 @@ function useAlertasDerivados(): AlertaItem[] {
 }
 
 function Tabela({ status }: { status: "Pendente" | "Resolvido" }) {
-  const { alertas, clientes, resolverAlerta, _loadAll } = useCRM();
+  const { alertas: alertasAll, clientes, resolverAlerta, _loadAll } = useCRM();
+  const ids = useMemo(() => visibleClientIds(clientes), [clientes]);
+  const alertas = useMemo(() => filterClientRecords(alertasAll, ids), [alertasAll, ids]);
   const { canWrite } = useAuth();
   const derivados = useAlertasDerivados();
   const derivadosDemandas = useAlertasDemandas();
@@ -152,10 +155,10 @@ function Tabela({ status }: { status: "Pendente" | "Resolvido" }) {
       const derivadosVisiveis = derivados.filter(
         (d) => !resolvidosKeys.has(`${d.cliente_id}|${d.tipo_alerta}|${d.mensagem}`),
       );
-      return [...persistidos, ...derivadosVisiveis, ...derivadosDemandas];
+      return filterClientRecords([...persistidos, ...derivadosVisiveis, ...derivadosDemandas], ids);
     }
     return alertas.filter((a) => a.status === "Resolvido");
-  }, [status, alertas, derivados, derivadosDemandas, resolvidosKeys]);
+  }, [status, alertas, derivados, derivadosDemandas, resolvidosKeys, ids]);
 
   const onResolver = async (a: AlertaItem) => {
     setResolvendo(a.id);

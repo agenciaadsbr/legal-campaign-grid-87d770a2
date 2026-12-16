@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { Outlet, useLocation, Link } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
@@ -40,7 +41,8 @@ export function AppLayout() {
   useCRMBootstrap();
   useDelegationsBootstrap();
   const { theme, toggle } = useTheme();
-  const alertasPendentes = useCRM((s) => s.alertas.filter((a) => a.status === "Pendente").length);
+  const { clientes, alertas } = useCRM();
+  const alertasPendentes = useMemo(() => filterClientRecords(alertas, visibleClientIds(clientes)).filter(a => a.status === "Pendente").length, [alertas, clientes]);
   const crumbs = useBreadcrumbs();
 
   return (
