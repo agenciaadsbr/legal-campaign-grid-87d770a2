@@ -1,3 +1,4 @@
+import { filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useMemo } from "react";
 import { useCRM } from "@/store/crm";
 import { useDemandas, useDemandasBootstrap, getResponsaveisIds } from "@/store/demandas";
@@ -34,7 +35,7 @@ const demandaTemData = (d: any): boolean =>
 
 export default function Dashboard() {
   useDemandasBootstrap();
-  const { clientes: clientesAll, posts, alertas, cards: cardsAll, responsaveis } = useCRM();
+  const { clientes: clientesAll, posts, alertas: alertasAll, cards: cardsAll, responsaveis } = useCRM();
   const clientes = useMemo(
     () => clientesAll.filter((c) => !c.oculto && (c.status_global ?? "Onboarding") !== "Encerrado"),
     [clientesAll]
@@ -42,8 +43,10 @@ export default function Dashboard() {
   const demandasAll = useDemandas((s) => s.demandas);
 
   // Aplica a regra de "ativo": só conta o que tem alguma data definida
-  const cards = useMemo(() => cardsAll.filter(cardTemData), [cardsAll]);
-  const demandas = useMemo(() => demandasAll.filter(demandaTemData), [demandasAll]);
+  const clientIds = useMemo(() => new Set(clientes.map((c) => c.id)), [clientes]);
+  const cards = useMemo(() => filterClientRecords(cardsAll, clientIds).filter(cardTemData), [cardsAll, clientIds]);
+  const demandas = useMemo(() => filterClientRecords(demandasAll, clientIds).filter(demandaTemData), [demandasAll, clientIds]);
+  const alertas = useMemo(() => filterClientRecords(alertasAll, clientIds), [alertasAll, clientIds]);
 
   const today = new Date().toISOString().slice(0, 10);
 

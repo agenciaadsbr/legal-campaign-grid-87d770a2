@@ -649,7 +649,7 @@ function EditarClienteDialog({
               <div className="space-y-0.5">
                 <Label className="text-sm">Ocultar cliente do painel</Label>
                 <p className="text-[11px] text-muted-foreground leading-snug">
-                  Clientes ocultos não aparecem na listagem principal, mas continuam no banco e nos relatórios internos. Use "Mostrar ocultos" para reexibir.
+                  Clientes ocultos e suas tarefas não aparecem nas centrais e contadores. Os dados e o histórico são preservados. Use "Mostrar ocultos" para reexibir.
                 </p>
               </div>
               <Switch
@@ -754,7 +754,7 @@ function AcoesCliente({ cliente }: { cliente: any }) {
             <AlertDialogTitle>Excluir cliente?</AlertDialogTitle>
             <AlertDialogDescription>
               Tem certeza que deseja excluir <strong>{cliente.nome_cliente}</strong>? Todos os
-              cards, posts, contratos e alertas vinculados serão removidos. Esta ação não pode ser
+              tarefas, cards, posts, reuniões, planejamento e demais registros vinculados serão removidos. Esta ação não pode ser
               desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>

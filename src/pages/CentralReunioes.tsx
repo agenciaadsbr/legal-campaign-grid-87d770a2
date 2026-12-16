@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useMemo, useState } from "react";
 import { useReunioes, useReunioesBootstrap, type Reuniao, type ReuniaoPostStatus, type TemperaturaCliente, TEMPERATURA_LABEL } from "@/store/reunioes";
 import { useCRM } from "@/store/crm";
@@ -75,7 +76,7 @@ function TemperaturaBadge({ temp }: { temp?: string | null }) {
 export default function CentralReunioes() {
   useReunioesBootstrap();
   useMeetingTasksBootstrap();
-  const reunioes = useReunioes((s) => s.reunioes);
+  const reunioesAll = useReunioes((s) => s.reunioes);
   const loading = useReunioes((s) => s.loading);
   const loaded = useReunioes((s) => s.loaded);
   const marcarRealizada = useReunioes((s) => s.marcarRealizada);
@@ -84,6 +85,7 @@ export default function CentralReunioes() {
   const marcarSemAcao = useReunioes((s) => s.marcarSemAcao);
 
   const clientes = useCRM((s) => s.clientes);
+  const reunioes = useMemo(() => filterClientRecords(reunioesAll, visibleClientIds(clientes)), [reunioesAll, clientes]);
   const responsaveis = useCRM((s) => s.responsaveis);
   const meetingTasks = useMeetingTasks((s) => s.tasks);
 

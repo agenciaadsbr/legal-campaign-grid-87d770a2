@@ -790,7 +790,12 @@ export const useCRM = create<State>()((set, get) => ({
     if ((patch as any).data_ativacao !== undefined)
       dbPatch.data_ativacao = (patch as any).data_ativacao;
     if (Object.keys(dbPatch).length > 0) {
-      await supabase.from("clientes").update(dbPatch).eq("id", id);
+      const { error } = await supabase.from("clientes").update(dbPatch).eq("id", id).select("id").single();
+      if (error) throw error;
+      if (patch.oculto !== undefined) {
+        set((s) => ({ clientes: s.clientes.map((c) => c.id === id
+          ? { ...c, oculto: dbPatch.oculto, oculto_em: dbPatch.oculto_em } : c) }));
+      }
     }
     if (patch.data_inicio_contrato !== undefined || patch.data_fim_contrato !== undefined) {
       const cur = get().contratos.find((c) => c.cliente_id === id);
@@ -804,14 +809,18 @@ export const useCRM = create<State>()((set, get) => ({
   },
 
   deleteCliente: async (id) => {
-    await supabase.from("contratos").delete().eq("cliente_id", id);
-    await supabase.from("alertas").delete().eq("cliente_id", id);
-    const cardsCli = get().cards.filter((c) => c.cliente_id === id).map((c) => c.id);
-    if (cardsCli.length > 0) {
-      await supabase.from("posts").delete().in("card_id", cardsCli);
-      await supabase.from("cards").delete().eq("cliente_id", id);
-    }
-    await supabase.from("clientes").delete().eq("id", id);
+    // The database trigger cleans linked records atomically, including demands.
+    // A single returned row also prevents false success on an RLS-denied delete.
+    const { error } = await supabase.from("clientes").delete().eq("id", id).select("id").single();
+    if (error) throw error;
+    const cardIds = new Set(get().cards.filter((c) => c.cliente_id === id).map((c) => c.id));
+    set((s) => ({
+      clientes: s.clientes.filter((c) => c.id !== id),
+      cards: s.cards.filter((c) => c.cliente_id !== id),
+      posts: s.posts.filter((p) => !cardIds.has(p.card_id)),
+      contratos: s.contratos.filter((c) => c.cliente_id !== id),
+      alertas: s.alertas.filter((a) => a.cliente_id !== id),
+    }));
     get()._scheduleReload();
   },
 

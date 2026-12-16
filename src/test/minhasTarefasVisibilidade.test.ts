@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildUnifiedTasks } from "@/lib/minhasTarefas";
-import type { Card } from "@/store/crm";
+import type { Card, Cliente } from "@/store/crm";
 
 const bianca = "a1c70ff0-18ad-48f8-a7ad-adc633977cc2";
 const card = (id: string, status: string): Card => ({
@@ -11,7 +11,7 @@ const card = (id: string, status: string): Card => ({
 });
 const build = (cards: Card[], responsavelId = bianca) => buildUnifiedTasks({
   responsavelId, authUserId: null, cards, demandas: [], planejamento: [],
-  documentacao: [], clientes: [],
+  documentacao: [], clientes: [{ id: "santos-araujo", nome_cliente: "Santos Araújo", oculto: false } as Cliente],
 });
 
 describe("visibilidade de posts por colaborador", () => {

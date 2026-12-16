@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import type { Demanda } from "@/store/demandas";
 import { getResponsaveisIds } from "@/store/demandas";
 import type { Card as PostCard, Cliente, Contrato } from "@/store/crm";
@@ -615,16 +616,19 @@ export function buildUnifiedTasks(args: BuildArgs): UnifiedTask[] {
       });
   }
 
+  // Arquivados e órfãos saem de todas as fontes e contadores, sem apagar dados.
+  const visibleOut = filterClientRecords(out, visibleClientIds(clientes));
+
   // ---------- TRAVA DE SEGURANÇA ----------
   // Garante que tarefas exibidas pertencem ao escopo solicitado.
   if (respScope && respScope !== "all") {
-    const filtrado = out.filter((t) => {
+    const filtrado = visibleOut.filter((t) => {
       if (t.fonte === "documentacao") return true;
       return t.responsaveis_ids.some((id) => respScope.has(id));
     });
     return filtrado;
   }
-  return out;
+  return visibleOut;
 }
 
 export function ordenarTarefas(tasks: UnifiedTask[]): UnifiedTask[] {

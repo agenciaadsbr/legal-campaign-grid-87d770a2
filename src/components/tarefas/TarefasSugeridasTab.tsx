@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { useState } from "react";
 import { useTarefasSugeridas, useTarefasSugeridasBootstrap, type TarefaSugerida } from "@/store/tarefasSugeridas";
 import { useCRM } from "@/store/crm";
@@ -40,7 +41,7 @@ export function TarefasSugeridasTab() {
   const [edit, setEdit] = useState<TarefaSugerida | null>(null);
   const [novoOpen, setNovoOpen] = useState(false);
 
-  const filtradas = itens.filter((t) => filtro === "todos" || t.status === filtro);
+  const filtradas = filterClientRecords(itens, visibleClientIds(clientes)).filter((t) => filtro === "todos" || t.status === filtro);
 
   return (
     <div className="space-y-3">

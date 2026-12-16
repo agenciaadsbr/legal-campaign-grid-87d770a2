@@ -1,3 +1,4 @@
+import { visibleClientIds, filterClientRecords } from "@/lib/clientTaskVisibility";
 import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useCRM } from "@/store/crm";
 import {
@@ -69,10 +70,10 @@ function CadenciasOperacionaisTabInner({ scopeResponsavelId = null }: { scopeRes
 
   const cadencias = useMemo(
     () => {
-      const safe = Array.isArray(cadenciasRaw) ? cadenciasRaw : [];
+      const safe = filterClientRecords(Array.isArray(cadenciasRaw) ? cadenciasRaw : [], visibleClientIds(clientes));
       return scopeResponsavelId ? safe.filter((c) => c?.responsavel_id === scopeResponsavelId) : safe;
     },
-    [cadenciasRaw, scopeResponsavelId],
+    [cadenciasRaw, scopeResponsavelId, clientes],
   );
 
   const [busca, setBusca] = useState("");

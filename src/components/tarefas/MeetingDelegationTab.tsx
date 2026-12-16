@@ -40,7 +40,7 @@ export function MeetingDelegationTab() {
       const reuniao = reunioes.find(r => r.id === d.reuniao_id);
       const cliente = clientes.find(c => c.id === d.cliente_id);
       
-      if (!reuniao || !cliente) return false;
+      if (!reuniao || !cliente || cliente.oculto) return false;
       
       if (filtroStatus !== "all" && d.status !== filtroStatus) return false;
       
