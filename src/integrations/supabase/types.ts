@@ -1444,6 +1444,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "demandas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demandas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes_metricas"
+            referencedColumns: ["cliente_id"]
+          },
+          {
             foreignKeyName: "demandas_parent_id_fkey"
             columns: ["parent_id"]
             isOneToOne: false
@@ -1882,7 +1896,22 @@ export type Database = {
           task_id?: string | null
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "meeting_tasks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_tasks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clientes_metricas"
+            referencedColumns: ["cliente_id"]
+          },
+        ]
       }
       modelos_colunas: {
         Row: {
@@ -2657,6 +2686,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tarefas_sugeridas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tarefas_sugeridas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes_metricas"
+            referencedColumns: ["cliente_id"]
+          },
           {
             foreignKeyName: "tarefas_sugeridas_supervisor_sugerido_id_fkey"
             columns: ["supervisor_sugerido_id"]
